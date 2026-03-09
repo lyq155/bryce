@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Happy birthday Bryce</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+
+body{
+    background:black;
+    overflow:hidden;
+    font-family:"Courier New",monospace;
+    color:rgb(18,118,212);
+}
+
+/* 烟花画布 */
+#canvas{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    z-index:1;
+    pointer-events:none;
+}
+
+/* 密码界面 */
+#passwordScreen{
+    position:fixed;
+    top:0;
+    left:0;
+    width:100%;
+    height:100%;
+    display:flex;
+    flex-direction:column;
+    justify-content:center;
+    align-items:center;
+    background:black;
+    z-index:100;
+}
+
+/* 图片 */
+#birthdayImg{
+    width:220px;
+    margin-bottom:25px;
+    border-radius:15px;
+    box-shadow:0 0 30px rgba(18,118,212,0.6);
+    animation:imgGlow 3s ease-in-out infinite;
+}
+
+@keyframes imgGlow{
+    0%{box-shadow:0 0 20px rgba(18,118,212,0.4);}
+    50%{box-shadow:0 0 60px rgba(18,118,212,1);}
+    100%{box-shadow:0 0 20px rgba(18,118,212,0.4);}
+}
+
+h1{
+    font-size:36px;
+    margin-bottom:25px;
+    animation:titleGlow 3s ease-in-out infinite;
+}
+
+@keyframes titleGlow{
+    0%{text-shadow:0 0 10px rgba(18,118,212,0.5);}
+    50%{text-shadow:0 0 40px rgba(18,118,212,1);}
+    100%{text-shadow:0 0 10px rgba(18,118,212,0.5);}
+}
+
+/* 输入框 */
+input{
+    padding:12px 20px;
+    font-size:18px;
+    border-radius:30px;
+    background:transparent;
+    border:2px solid rgb(18,118,212);
+    color:white;
+    text-align:center;
+    outline:none;
+    transition:0.3s;
+}
+
+input:focus{
+    box-shadow:0 0 25px rgb(18,118,212);
+}
+
+/* 按钮 */
+button{
+    margin-top:20px;
+    padding:10px 25px;
+    font-size:16px;
+    border:none;
+    border-radius:25px;
+    cursor:pointer;
+    background:rgb(238, 137, 5);
+    color:white;
+    animation:btnGlow 3s ease-in-out infinite;
+}
+
+@keyframes btnGlow{
+    0%{box-shadow:0 0 10px rgba(18,118,212,0.4);}
+    50%{box-shadow:0 0 30px rgba(18,118,212,1);}
+    100%{box-shadow:0 0 10px rgba(18,118,212,0.4);}
+}
+
+/* 祝福文字界面 */
+#message{
+    position:absolute;
+    top:75%;
+    left:50%;
+    transform:translate(-50%,-50%);
+    width:80%;
+    text-align:center;
+    font-size:20px;
+    line-height:1.8;
+    opacity:0;
+    transition:opacity 3s;
+    z-index:20;
+}
+
+#signature{
+    font-size:14px;
+    margin-top:20px;
+    opacity:0.7;
+}
+
+#musicBtn{
+    margin-top:20px;
+    display:none;
+}
+
+/* 视频界面 */
+#videoScreen{
+    position:fixed;
+    top:0;left:0;
+    width:100%;height:100%;
+    background:black;
+    display:none;
+    justify-content:center;
+    align-items:center;
+    flex-direction:column;
+    z-index:200;
+}
+
+#videoScreen video{
+    max-width:90%;
+    max-height:80%;
+}
+</style>
+</head>
+
+<body>
+
+<div id="passwordScreen">
+    <img src="photo.jpg" id="birthdayImg">
+    <h1>Happy birthday Bryce</h1>
+    <input type="password" id="passwordInput" placeholder="Enter Password">
+    <button onclick="checkPassword()">Enter</button>
+</div>
+
+<div id="message">
+In my eyes,you are the best!Believe in yourself and all that you are.You are stronger than you think!Do what you want to do, and I will always support you from behind.
+No matter what happens, you are my first choice. Always.And most importantly, be the most authentic version of yourself and be happy every day!Also if you need someone to talk to,rain on me.
+<div id="signature">— From Astrid</div>
+<br>
+<button id="musicBtn" onclick="playMusic()">▶ Start</button>
+
+<!-- Next 按钮 -->
+<br>
+<button onclick="goToVideo()">Next</button>
+</div>
+
+<!-- 视频界面 -->
+<div id="videoScreen">
+    <video id="birthdayVideo" controls>
+        <source src="video.mp4" type="video/mp4">
+    </video>
+
+    <br>
+    <button onclick="backToMessage()">Back</button>
+</div>
+
+<audio id="bgMusic" src="2.mp3"></audio>
+<canvas id="canvas"></canvas>
+
+<script>
+const canvas=document.getElementById("canvas");
+const ctx=canvas.getContext("2d");
+canvas.width=window.innerWidth;
+canvas.height=window.innerHeight;
+
+let fireworks=[];
+let particles=[];
+let textParticles=[];
+let showTextForm=false;
+let normalInterval;
+let musicInterval;
+
+/* 回车直接进入 */
+document.getElementById("passwordInput")
+.addEventListener("keydown",function(e){
+    if(e.key==="Enter"){
+        checkPassword();
+    }
+});
+
+/* 烟花 */
+class Firework{
+    constructor(){
+        this.x=Math.random()*canvas.width;
+        this.y=canvas.height;
+        this.targetY=Math.random()*canvas.height/2;
+        this.speed=5;
+        this.color="hsl("+Math.random()*360+",100%,50%)";
+    }
+    update(){
+        this.y-=this.speed;
+        if(this.y<=this.targetY){
+            this.explode();
+            fireworks.splice(fireworks.indexOf(this),1);
+        }
+    }
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,3,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+    }
+    explode(){
+        for(let i=0;i<80;i++){
+            particles.push(new Particle(this.x,this.y,this.color));
+        }
+    }
+}
+
+class Particle{
+    constructor(x,y,color){
+        this.x=x;
+        this.y=y;
+        this.color=color;
+        this.speedX=(Math.random()-0.5)*6;
+        this.speedY=(Math.random()-0.5)*6;
+        this.gravity=0.05;
+        this.alpha=1;
+    }
+    update(){
+        this.x+=this.speedX;
+        this.y+=this.speedY;
+        this.speedY+=this.gravity;
+        this.alpha-=0.01;
+    }
+    draw(){
+        ctx.globalAlpha=this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,2,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+        ctx.globalAlpha=1;
+    }
+}
+
+class TextParticle{
+    constructor(x,y){
+        this.x=Math.random()*canvas.width;
+        this.y=Math.random()*canvas.height;
+        this.targetX=x;
+        this.targetY=y;
+        this.speed=0.05;
+        this.color="hsl("+Math.random()*360+",100%,60%)";
+    }
+    update(){
+        this.x+=(this.targetX-this.x)*this.speed;
+        this.y+=(this.targetY-this.y)*this.speed;
+    }
+    draw(){
+        ctx.beginPath();
+        ctx.arc(this.x,this.y,2,0,Math.PI*2);
+        ctx.fillStyle=this.color;
+        ctx.fill();
+    }
+}
+
+function createText(text){
+    let tempCanvas=document.createElement("canvas");
+    let tempCtx=tempCanvas.getContext("2d");
+    tempCanvas.width=canvas.width;
+    tempCanvas.height=canvas.height;
+
+    tempCtx.fillStyle="white";
+    tempCtx.font="bold 160px Arial";
+    tempCtx.textAlign="center";
+    tempCtx.fillText(text,canvas.width/2,canvas.height/2);
+
+    let data=tempCtx.getImageData(0,0,canvas.width,canvas.height).data;
+
+    for(let y=0;y<canvas.height;y+=6){
+        for(let x=0;x<canvas.width;x+=6){
+            let index=(y*canvas.width+x)*4;
+            if(data[index+3]>128){
+                textParticles.push(new TextParticle(x,y));
+            }
+        }
+    }
+}
+
+function animate(){
+    ctx.fillStyle="rgba(0,0,0,0.2)";
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    fireworks.forEach(f=>{f.update();f.draw();});
+    particles.forEach((p,i)=>{
+        p.update();p.draw();
+        if(p.alpha<=0){particles.splice(i,1);}
+    });
+
+    if(showTextForm){
+        textParticles.forEach(tp=>{tp.update();tp.draw();});
+    }
+
+    requestAnimationFrame(animate);
+}
+
+function startFireworks(){
+    normalInterval=setInterval(()=>{
+        fireworks.push(new Firework());
+    },800);
+
+    setTimeout(()=>{
+        showTextForm=true;
+        createText("Hi,Bryce!");
+    },5000);
+}
+
+function checkPassword(){
+    let password=document.getElementById("passwordInput").value;
+    if(password==="BRYCE0713"){
+        document.getElementById("passwordScreen").style.display="none";
+        startFireworks();
+        setTimeout(()=>{
+            document.getElementById("message").style.opacity="1";
+            document.getElementById("musicBtn").style.display="inline-block";
+        },9000);
+    }else{
+        alert("Nah Bryce,guess again:D tips:The uppercase of your name and birthday");
+    }
+}
+
+function playMusic(){
+    let music=document.getElementById("bgMusic");
+    music.play();
+    document.getElementById("musicBtn").innerText="HAPPY BIRTHDAY,BRYCE!!!";
+
+    clearInterval(normalInterval);
+
+    musicInterval=setInterval(()=>{
+        fireworks.push(new Firework());
+    },200);
+}
+
+/* 视频与界面切换 */
+function goToVideo(){
+    document.getElementById("message").style.display="none";
+    document.getElementById("videoScreen").style.display="flex";
+
+    let v=document.getElementById("birthdayVideo");
+    v.play();
+}
+
+function backToMessage(){
+    document.getElementById("videoScreen").style.display="none";
+    document.getElementById("message").style.display="block";
+}
+
+/* 视频结束停留 */
+document.getElementById("birthdayVideo").addEventListener("ended",function(){
+    console.log("视频播放结束，停留当前界面");
+});
+
+animate();
+window.addEventListener("resize",function(){
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+});
+</script>
+
+</body>
+</html>
